@@ -1,0 +1,204 @@
+<Window x:Class="TotalWarModTool.App.ProjectCheckWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:TotalWarModTool.App"
+        Title="{Binding Texts.ProjectCheckTitle}"
+        Width="720" Height="560" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Theme.WindowBackground}"
+        Foreground="{DynamicResource Theme.Text}">
+    <!--
+        DataContext is the ProjectCheckViewModel. A non-modal tool window that keeps no state of its own. There can be thousands of findings,
+        so one virtualising list takes the height between the fixed parts; everything wraps and an empty part takes no room. Buttons whose
+        label is data hold a TextBlock, which wraps and keeps underscores. The templates reach the texts through the window; nothing here
+        refers to the resources of Controls.xaml by StaticResource, so no button gets a style here: it would replace the one of the theme.
+    -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="PartText" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MutedText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+        </Style>
+        <Style x:Key="WarningText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
+        </Style>
+        <Style x:Key="HeadingText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="NoteStyle" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Margin" Value="16,0,0,4" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:ProjectCheckNoteKind.Heading}">
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Margin" Value="0,8,0,4" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:ProjectCheckNoteKind.Muted}">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:ProjectCheckNoteKind.Warning}">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- The colours of a finding come from triggers, so no local Foreground may be set. Ignored is last: it wins. -->
+        <Style x:Key="FieldText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsIgnored}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SentenceText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Margin" Value="16,0,0,6" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Line.Uncertain}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.CatalogUncertain}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsIgnored}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate DataType="{x:Type local:ProjectCheckNote}">
+            <TextBlock x:Name="NoteText" Text="{Binding Text, Mode=OneTime}" Style="{StaticResource NoteStyle}" />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:ProjectCheckProjectHeading}">
+            <TextBlock x:Name="ProjectText" Text="{Binding Text}" Style="{StaticResource HeadingText}" Margin="0,12,0,6" />
+        </DataTemplate>
+        <!-- The button of a finding. As wide as the longer of its two labels: otherwise ignoring could wrap the text beside it anew, and the
+             list would move. -->
+        <DataTemplate x:Key="IgnoreTemplate">
+            <Button x:Name="IgnoreButton" Command="{Binding IgnoreCommand}" AutomationProperties.Name="{Binding IgnoreLabel}"
+                    ToolTip="{Binding IgnoreDisabledReason}" ToolTipService.ShowOnDisabled="True" Margin="12,0,0,4">
+                <Grid>
+                    <TextBlock Visibility="Hidden"
+                               Text="{Binding DataContext.Texts.ProjectCheckIgnore, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    <TextBlock Visibility="Hidden"
+                               Text="{Binding DataContext.Texts.ProjectCheckUnignore, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    <TextBlock x:Name="IgnoreText" Text="{Binding IgnoreLabel}" HorizontalAlignment="Center" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:ProjectCheckFindingItem}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="FindingField" Text="{Binding Line.Field}" Style="{StaticResource FieldText}" VerticalAlignment="Center" />
+                <Border Grid.Column="1" VerticalAlignment="Top" Visibility="{Binding HasOwnButton, Converter={StaticResource BoolToVisibility}}">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource IgnoreTemplate}" />
+                </Border>
+                <TextBlock x:Name="FindingSentence" Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Line.Sentence}"
+                           Style="{StaticResource SentenceText}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:ProjectCheckRowItem}">
+            <StackPanel Margin="16,0,0,12">
+                <TextBlock x:Name="RowTitle" TextWrapping="Wrap" Margin="0,0,0,4"><Run Text="{Binding Table, Mode=OneTime}" FontWeight="SemiBold" /> <Run Text="{Binding Key, Mode=OneTime}" /></TextBlock>
+                <ItemsControl x:Name="FindingList" ItemsSource="{Binding Findings}" Focusable="False" Margin="16,0,0,0" />
+                <Grid Margin="16,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <WrapPanel>
+                        <!-- The wrapper is hidden, not the button: a style on the button would replace the one of the theme. -->
+                        <Border>
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ObjectLabel}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <Button x:Name="ShowInObjectButton" Command="{Binding ShowInObjectCommand}" ToolTip="{Binding JumpDisabledReason}"
+                                    ToolTipService.ShowOnDisabled="True" Margin="0,0,8,4">
+                                <TextBlock Text="{Binding ObjectLabel}" TextWrapping="Wrap" />
+                            </Button>
+                        </Border>
+                        <Button x:Name="ShowInTableButton" Command="{Binding ShowInTableCommand}" ToolTip="{Binding JumpDisabledReason}"
+                                ToolTipService.ShowOnDisabled="True" Margin="0,0,0,4"
+                                Content="{Binding DataContext.Texts.FindingShowInTable, RelativeSource={RelativeSource AncestorType=Window}}" />
+                    </WrapPanel>
+                    <!-- At the bottom: on the line of the last jump when the jumps wrap. -->
+                    <Border Grid.Column="1" VerticalAlignment="Bottom">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SingleAlert}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <ContentPresenter Content="{Binding SingleAlert}" ContentTemplate="{StaticResource IgnoreTemplate}" />
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="HeaderText" Text="{Binding Header}" Style="{StaticResource HeadingText}" VerticalAlignment="Center" />
+                <Button x:Name="RefreshButton" Grid.Column="1" Content="{Binding Texts.ProjectCheckRefresh}" Command="{Binding RefreshCommand}"
+                        ToolTip="{Binding RefreshDisabledReason}" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Top" Margin="12,0,0,4" />
+            </Grid>
+            <TextBlock x:Name="SavedOnlyText" Text="{Binding Texts.ProjectCheckSavedOnly}" Style="{StaticResource MutedText}" />
+            <TextBlock x:Name="RunLine" Text="{Binding RunText}" Style="{StaticResource WarningText}" />
+            <TextBlock x:Name="StaleLine" Text="{Binding StaleText}" Style="{StaticResource WarningText}" />
+        </StackPanel>
+
+        <!-- The ScrollViewer belongs in the template: one around the list would give it any height, and every row would be created. -->
+        <ItemsControl x:Name="ItemList" Grid.Row="1" ItemsSource="{Binding Items}" Focusable="False" VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+            <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer x:Name="Scroller" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <!-- A container used again gets its new item before its template. This presenter changes both together, so no binding of the
+                 template for one type looks into an item of another. -->
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ContentPresenter Content="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock x:Name="MessageLine" Grid.Row="2" Text="{Binding Message}" Style="{StaticResource WarningText}" Margin="0,8,0,0" />
+    </Grid>
+</Window>

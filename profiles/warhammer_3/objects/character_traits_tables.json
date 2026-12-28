@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "rootTable": "character_traits_tables",
+  "titleKey": "objects.category.trait",
+  "rootKeyRows": [ "trait_info_tables" ],
+  "sections": [
+    { "table": "character_trait_levels_tables", "copy": "owned" },
+    { "table": "trait_level_effects_tables", "field": "trait_level", "through": { "table": "character_trait_levels_tables" }, "titleKey": "objects.section.effects", "mode": "list",
+      "candidates": { "field": "effect", "nameText": { "table": "effects_tables", "column": "description" }, "categoryKeyMarker": "_effect_", "prefill": true } }
+  ],
+  "explanations": [
+    { "table": "character_traits_tables", "field": "no_going_back_level", "textKey": "objects.explain.character_traits.no_going_back_level", "certain": false },
+    { "table": "character_traits_tables", "field": "hidden", "textKey": "objects.explain.character_traits.hidden", "certain": false },
+    { "table": "character_traits_tables", "field": "precedence", "textKey": "objects.explain.character_traits.precedence", "certain": false },
+    { "table": "character_traits_tables", "field": "icon", "textKey": "objects.explain.character_traits.icon", "certain": false },
+    { "table": "character_traits_tables", "field": "ui_priority", "textKey": "objects.explain.character_traits.ui_priority", "certain": false },
+    { "table": "character_traits_tables", "field": "pre_battle_speech_parameter", "textKey": "objects.explain.character_traits.pre_battle_speech_parameter", "certain": false },
+    { "table": "character_traits_tables", "field": "remove_on_skill_reset", "textKey": "objects.explain.character_traits.remove_on_skill_reset", "certain": false },
+    { "table": "character_trait_levels_tables", "field": "level", "textKey": "objects.explain.character_trait_levels.level", "certain": false },
+    { "table": "character_trait_levels_tables", "field": "threshold_points", "textKey": "objects.explain.character_trait_levels.threshold_points", "certain": false }
+  ]
+}

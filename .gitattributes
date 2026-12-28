@@ -1,0 +1,10 @@
+# The shipped RPFM schema files are third-party data: keep them byte-identical (no line-ending conversion).
+schemas/** -text
+
+# Shipped unchanged from the .NET runtime package and from the repositories of WPF and Windows Forms: keep them byte-identical too.
+Readme/dotnet-third-party-notices.txt -text
+Readme/wpf-third-party-notices.txt -text
+Readme/winforms-third-party-notices.txt -text
+
+# cmd.exe can misread batch files with LF line endings.
+*.bat text eol=crlf

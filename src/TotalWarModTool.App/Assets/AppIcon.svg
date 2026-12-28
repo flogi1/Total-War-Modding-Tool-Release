@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3.5 4 57 57">
+  <!-- Source of the sizes 32 to 256 in AppIcon.ico -->
+  <path d="M32 6 L55 12 V31 C55 45 46 53 32 59 C18 53 9 45 9 31 V12 Z" fill="#231A1A" stroke="#E0A040" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M16 18 H29 M22.5 18 V30 M34 16.5 L37.5 29 L41 20 L44.5 29 L48 16.5 M20 46 V35 L25 41 L30 35 V46 M34 36 H45 M39.5 36 V46" fill="none" stroke="#F0BC5E" stroke-width="3.6"/>
+</svg>

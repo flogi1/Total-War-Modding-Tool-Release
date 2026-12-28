@@ -1,0 +1,26 @@
+Unreleased
+New
+Changed
+Fixed
+
+v0.1.1 (28.12.2026)
+New
+- Supports Total War: WARHAMMER III. The game is found through Steam, or you choose its folder.
+- Pack explorer: browse the packs of the game, the data folder and the workshop, and open tables, loc files and texts in tabs.
+- Mod projects: create a project or import an existing pack as one. Tables and loc files are kept as readable text files.
+- Edit tables and loc files in a grid that checks every value, with copy and paste and one undo history for all tabs.
+- Object view: a row and everything that belongs to it on one page, for example a building with its effects, units and texts. Edit it as text, with suggestions while you type.
+- Create new buildings and traits with a wizard, or copy an existing object under a new key.
+- Catalog: see what can be attached to the open object and insert it. New building effects start with the values the game usually uses.
+- Search keys and game texts across your project, your mods and the game.
+- Build your project into a pack and install it. Tables are always written in the version your game uses.
+- Playsets: keep ordered lists of mods and projects and start the game with one of them.
+- Check before the start: your projects are checked for references that do not exist and for empty required fields, two common causes of a crash.
+- Crash report: when the game crashes at the start with a database error, see which pack, table and row caused it.
+- Light and dark theme, English and German, and a layout you can arrange.
+- The app can update itself: it tells you when a new version is available, downloads it when you click and checks its signature before it replaces anything. The search at the start can be switched off in the settings.
+- When the app runs into an error, you can report it on GitHub from the error window. The report leaves out error messages, file names and paths.
+- The error window can also end the app. In the log and in copied details, your user folders are replaced by placeholders, also in other spellings of the path.
+- Your own language files in %APPDATA%\TotalWarModTool\locales: change single texts or add a language. Updates do not touch them.
+- Unsaved changes in tables, loc files and object tabs are backed up every 30 seconds. After a crash they come back at the next start.
+- The app has its own icon.

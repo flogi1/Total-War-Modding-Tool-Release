@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TotalWarModTool.Storage\TotalWarModTool.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TotalWarModTool.Session.Tests" />
+    <InternalsVisibleTo Include="TotalWarModTool.App.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+<UserControl x:Class="TotalWarModTool.App.Shell.ToolHeader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- The head of a dockable tool: its title and the button that docks it (in its window) or undocks it (in the pane). Texts from the code-behind. -->
+    <DockPanel>
+        <Button x:Name="ToggleButton" DockPanel.Dock="Right" Padding="8,1" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnToggleClick" />
+        <TextBlock x:Name="TitleText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+</UserControl>

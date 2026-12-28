@@ -1,0 +1,11 @@
+<UserControl x:Class="TotalWarModTool.App.Shell.DockPane"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource Theme.WindowBackground}"
+             Foreground="{DynamicResource Theme.Text}">
+    <!--
+        The dock pane at the right of the main window: one tab per docked tool, its header the title with the button "Undock". The tabs are
+        built in the code-behind; each holds its content in a Border, whose Child lets it go at once when the tool is undocked.
+    -->
+    <TabControl x:Name="Tabs" />
+</UserControl>

@@ -1,0 +1,512 @@
+<UserControl x:Class="TotalWarModTool.App.TabsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:TotalWarModTool.App">
+    <!--
+        DataContext is the TabsViewModel. The content of a tab comes from the data template of its view model type. The texts of the view
+        (tooltips, column headers) are read through TabsViewModel.Texts, so they follow a change of the language.
+    -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="W" Modifiers="Control" Command="{Binding CloseSelectedCommand}" />
+    </UserControl.InputBindings>
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- The view's own instance: the filter bar resolves it while the view is built, before the window can merge the theme dictionary. -->
+        <local:HexToBrushConverter x:Key="HexToBrush" />
+
+        <!--
+            The switch between grid and text of a table or loc tab: two toggle-styled radio buttons of one group. The grid button follows
+            ShowGrid, a click on it makes the group uncheck the text button, which writes ShowText = false. DataContext is the tab.
+            The toggle style is looked up dynamically like the colours, so that it is the themed one of the window the view is in.
+        -->
+        <DataTemplate x:Key="ViewSwitch">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Style="{DynamicResource {x:Type ToggleButton}}" IsChecked="{Binding ShowGrid, Mode=OneWay}"
+                             Content="{Binding DataContext.Texts.TabViewGrid, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <RadioButton Style="{DynamicResource {x:Type ToggleButton}}" IsChecked="{Binding ShowText}" Margin="-1,0,0,0"
+                             Content="{Binding DataContext.Texts.TabViewText, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!--
+            The document bar above the grid of a table or loc tab: insert, duplicate, delete, copy and paste. The buttons are those of the row
+            commands of the view model (they follow the selected tab and give the reason in the tool tip while a command cannot run). Without
+            row commands the bar is hidden. DataContext is the tab.
+        -->
+        <DataTemplate x:Key="RowCommandBar">
+            <WrapPanel x:Name="RowCommandBar" Margin="6,4,6,0">
+                <WrapPanel.Style>
+                    <Style TargetType="WrapPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DataContext.RowCommands, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                                         Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </WrapPanel.Style>
+                <Button Padding="8,2" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.GridInsertRow, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.RowCommands.InsertRowCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        ToolTip="{Binding DataContext.RowCommands.InsertRowToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <Button Padding="8,2" Margin="2,0,0,0" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.GridDuplicateRows, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.RowCommands.DuplicateRowsCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        ToolTip="{Binding DataContext.RowCommands.DuplicateRowsToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <Button Padding="8,2" Margin="2,0,0,0" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.GridDeleteRows, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.RowCommands.DeleteRowsCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        ToolTip="{Binding DataContext.RowCommands.DeleteRowsToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <Rectangle Width="1" Margin="6,2" VerticalAlignment="Stretch" Fill="{DynamicResource Theme.Separator}" />
+                <Button Padding="8,2" Margin="2,0,0,0" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.GridCopy, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.RowCommands.CopyCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        ToolTip="{Binding DataContext.RowCommands.CopyToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <Button Padding="8,2" Margin="2,0,0,0" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.GridPaste, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.RowCommands.PasteCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        ToolTip="{Binding DataContext.RowCommands.PasteToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+            </WrapPanel>
+        </DataTemplate>
+
+        <!--
+            The line of a project tab that is stale (its file was changed or deleted outside, or the table was read with an older schema): what
+            happened (the same text as the tool tip of the mark) and the button that reads the file again. The button shows only while the reload
+            is offered (CanReload). DataContext is the tab.
+        -->
+        <DataTemplate x:Key="OutsideChangeBar">
+            <DockPanel Margin="6,2,6,4" LastChildFill="True">
+                <Button x:Name="ReloadButton" DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,2" VerticalAlignment="Center"
+                        Command="{Binding ReloadCommand}"
+                        Content="{Binding DataContext.Texts.TabReload, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Visibility="{Binding CanReload, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{Binding StaleText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Theme.Warning}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!--
+            The path bar at the top of every tab: where the selected tab comes from (cut at the end, the full path in the tool tip), then "Copy
+            path" and "Open folder" at the right. Text and buttons are those of the path bar of the view model, which follows the selected tab;
+            "Open folder" says in its tool tip why it cannot run, otherwise what it does. Hidden by the setting and while there is no path bar.
+            DataContext is the tab.
+        -->
+        <DataTemplate x:Key="PathBar">
+            <DockPanel x:Name="PathBar" Margin="6,4,6,0" LastChildFill="True">
+                <DockPanel.Style>
+                    <Style TargetType="DockPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DataContext.PathBarVisible, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                                         Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding DataContext.PathBar, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                                         Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DockPanel.Style>
+                <Button DockPanel.Dock="Right" Padding="8,2" Margin="2,0,0,0" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.PathBarOpenFolder, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.PathBar.OpenFolderCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        ToolTip="{Binding DataContext.PathBar.OpenFolderToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <Button DockPanel.Dock="Right" Padding="8,2" Margin="8,0,0,0" Focusable="False" ToolTipService.ShowOnDisabled="True"
+                        Content="{Binding DataContext.Texts.PathBarCopy, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                        Command="{Binding DataContext.PathBar.CopyCommand, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Theme.TextMuted}"
+                           Text="{Binding DataContext.PathBar.Text, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                           ToolTip="{Binding DataContext.PathBar.ToolTip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!--
+            A line of text under the header that shows only while the bound text is not null, in the colour of a warning: the message of a
+            cell with an invalid value, and what the last copy or paste has to say. The Margin differs from the one of the text notice on purpose.
+        -->
+        <Style x:Key="GridMessageLine" TargetType="TextBlock">
+            <Setter Property="Margin" Value="6,0,6,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!--
+            An editable table or loc file of a project: the line of an outside change, the header with the switch to the text view, the message
+            of a cell with an invalid value, the notice of the last copy or paste, then the editable grid (or the text). The context menu holds
+            the row commands of the view model; its texts come from the texts of the tab, because a menu is not in the visual tree of the view.
+        -->
+        <DataTemplate DataType="{x:Type local:EditableRowsTabViewModel}">
+            <DockPanel>
+                <ContentPresenter x:Name="PathBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PathBar}" />
+                <ContentPresenter x:Name="RowCommandBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource RowCommandBar}" />
+                <ContentPresenter x:Name="OutsideChange" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource OutsideChangeBar}"
+                                  Visibility="{Binding IsStale, Converter={StaticResource BoolToVisibility}}" />
+                <DockPanel DockPanel.Dock="Top">
+                    <ContentPresenter DockPanel.Dock="Right" Margin="6,2" Content="{Binding}" ContentTemplate="{StaticResource ViewSwitch}" />
+                    <TextBlock Text="{Binding Header}" Margin="6,4" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock x:Name="ValidationLine" DockPanel.Dock="Top" Text="{Binding ValidationMessage}" Style="{StaticResource GridMessageLine}" />
+                <TextBlock x:Name="NoticeLine" DockPanel.Dock="Top" Text="{Binding Notice}" Style="{StaticResource GridMessageLine}" />
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TextNotice}" Margin="6,0,6,4" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Theme.Warning}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TextNotice}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ShowText}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Grid>
+                    <local:TableGrid EditColumns="{Binding Columns}" ItemsSource="{Binding Rows}"
+                                     Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVisibility}}">
+                        <local:TableGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{Binding Texts.GridInsertRow}" Command="{Binding InsertRowCommand}" />
+                                <MenuItem Header="{Binding Texts.GridDuplicateRows}" Command="{Binding DuplicateRowsCommand}" />
+                                <MenuItem Header="{Binding Texts.GridDeleteRows}" Command="{Binding DeleteRowsCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding Texts.GridCopy}" Command="{Binding CopyRowsCommand}" />
+                                <MenuItem Header="{Binding Texts.GridPaste}" Command="{Binding PasteRowsCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding Texts.GridShowObject}" Command="{Binding ShowObjectCommand}" ToolTip="{Binding ShowObjectReason}"
+                                          ToolTipService.ShowOnDisabled="True" />
+                            </ContextMenu>
+                        </local:TableGrid.ContextMenu>
+                    </local:TableGrid>
+                    <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas"
+                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                             Visibility="{Binding ShowText, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- A table: the line above the grid with the switch beside it, the notice (only in the text view), then the grid or the text. The grid builds its columns from the names. -->
+        <DataTemplate DataType="{x:Type local:TableTabViewModel}">
+            <DockPanel>
+                <ContentPresenter x:Name="PathBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PathBar}" />
+                <ContentPresenter x:Name="RowCommandBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource RowCommandBar}" />
+                <DockPanel DockPanel.Dock="Top">
+                    <ContentPresenter DockPanel.Dock="Right" Margin="6,2" Content="{Binding}" ContentTemplate="{StaticResource ViewSwitch}" />
+                    <TextBlock Text="{Binding Header}" Margin="6,4" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TextNotice}" Margin="6,0,6,4" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Theme.Warning}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TextNotice}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ShowText}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" Style="{StaticResource GridMessageLine}" />
+                <Grid>
+                    <local:TableGrid ColumnNames="{Binding Columns}" ItemsSource="{Binding Rows}"
+                                     Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVisibility}}">
+                        <local:TableGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{Binding Texts.GridCopy}" Command="{Binding CopyRowsCommand}" />
+                                <Separator />
+                                <MenuItem Header="{Binding Texts.GridShowObject}" Command="{Binding ShowObjectCommand}" ToolTip="{Binding ShowObjectReason}"
+                                          ToolTipService.ShowOnDisabled="True" />
+                            </ContextMenu>
+                        </local:TableGrid.ContextMenu>
+                    </local:TableGrid>
+                    <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas"
+                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                             Visibility="{Binding ShowText, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- A loc file: three fixed columns, or the text. The headers are elements so that they can read the texts of the view. -->
+        <DataTemplate DataType="{x:Type local:LocTabViewModel}">
+            <DockPanel>
+                <ContentPresenter x:Name="PathBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PathBar}" />
+                <ContentPresenter x:Name="RowCommandBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource RowCommandBar}" />
+                <DockPanel DockPanel.Dock="Top">
+                    <ContentPresenter DockPanel.Dock="Right" Margin="6,2" Content="{Binding}" ContentTemplate="{StaticResource ViewSwitch}" />
+                    <TextBlock Text="{Binding Header}" Margin="6,4" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding TextNotice}" Margin="6,0,6,4" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Theme.Warning}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding TextNotice}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ShowText}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" Style="{StaticResource GridMessageLine}" />
+                <Grid>
+                    <local:TableGrid ItemsSource="{Binding Rows}"
+                                     Visibility="{Binding ShowGrid, Converter={StaticResource BoolToVisibility}}">
+                        <local:TableGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{Binding Texts.GridCopy}" Command="{Binding CopyRowsCommand}" />
+                            </ContextMenu>
+                        </local:TableGrid.ContextMenu>
+                        <local:TableGrid.Columns>
+                            <DataGridTextColumn Binding="{Binding Key, Mode=OneWay}">
+                                <DataGridTextColumn.Header>
+                                    <TextBlock Text="{Binding DataContext.Texts.TabLocKey, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                                </DataGridTextColumn.Header>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Binding="{Binding Text, Mode=OneWay}">
+                                <DataGridTextColumn.Header>
+                                    <TextBlock Text="{Binding DataContext.Texts.TabLocText, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                                </DataGridTextColumn.Header>
+                            </DataGridTextColumn>
+                            <DataGridCheckBoxColumn Binding="{Binding Tooltip, Mode=OneWay}" IsReadOnly="True">
+                                <DataGridCheckBoxColumn.Header>
+                                    <TextBlock Text="{Binding DataContext.Texts.TabLocTooltip, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                                </DataGridCheckBoxColumn.Header>
+                            </DataGridCheckBoxColumn>
+                        </local:TableGrid.Columns>
+                    </local:TableGrid>
+                    <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas"
+                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                             Visibility="{Binding ShowText, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </DockPanel>
+        </DataTemplate>
+
+        <Thickness x:Key="ObjectToolbarMargin">6,2,6,8</Thickness>
+
+        <!--
+            An object: the buttons of the history, refresh, the jump to the row, apply and "copy as", then the status (its tool tip lists the warnings); under
+            it the result line of the last apply, the notice and, while the tab is outdated, what changed with a refresh button; then the editor
+            with the block text. Alt+Left and Alt+Right move through the history, Ctrl+Enter applies, while the focus is in the tab.
+            8 px under the buttons keep a click into the first code line off them (spec Härtung 5.3).
+        -->
+        <DataTemplate DataType="{x:Type local:ObjectTabViewModel}">
+            <DockPanel>
+                <DockPanel.InputBindings>
+                    <KeyBinding Key="Left" Modifiers="Alt" Command="{Binding BackCommand}" />
+                    <KeyBinding Key="Right" Modifiers="Alt" Command="{Binding ForwardCommand}" />
+                    <KeyBinding Key="Return" Modifiers="Ctrl" Command="{Binding ApplyCommand}" />
+                </DockPanel.InputBindings>
+                <ContentPresenter x:Name="PathBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PathBar}" />
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="{StaticResource ObjectToolbarMargin}">
+                    <Button Command="{Binding BackCommand}" Padding="8,2"
+                            Content="{Binding DataContext.Texts.ObjectsBack, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                            ToolTip="{Binding DataContext.Texts.ObjectsBack, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                    <Button Command="{Binding ForwardCommand}" Padding="8,2" Margin="4,0,0,0"
+                            Content="{Binding DataContext.Texts.ObjectsForward, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                            ToolTip="{Binding DataContext.Texts.ObjectsForward, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                    <Button Command="{Binding RefreshCommand}" Padding="8,2" Margin="4,0,0,0"
+                            Content="{Binding DataContext.Texts.ObjectsRefresh, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                            ToolTip="{Binding DataContext.Texts.ObjectsRefresh, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                    <Button Command="{Binding JumpToRowCommand}" Padding="8,2" Margin="4,0,0,0"
+                            Content="{Binding DataContext.Texts.ObjectsJumpToRow, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                            ToolTip="{Binding DataContext.Texts.ObjectsJumpToRow, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                    <Button Command="{Binding ApplyCommand}" Padding="8,2" Margin="4,0,0,0" ToolTipService.ShowOnDisabled="True"
+                            Content="{Binding DataContext.Texts.ObjectsApply, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                            ToolTip="{Binding ApplyToolTip}" />
+                    <Button Command="{Binding CopyCommand}" Padding="8,2" Margin="4,0,0,0" ToolTipService.ShowOnDisabled="True"
+                            Content="{Binding DataContext.Texts.ObjectsCopyAs, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                            ToolTip="{Binding CopyToolTip}" />
+                    <TextBlock Text="{Binding Status}" ToolTip="{Binding WarningsText}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="ResultLine" DockPanel.Dock="Top" Text="{Binding ResultLine}" Style="{StaticResource GridMessageLine}" />
+                <TextBlock x:Name="NoticeLine" DockPanel.Dock="Top" Text="{Binding Notice}" Style="{StaticResource GridMessageLine}" />
+                <DockPanel x:Name="RestoredBar" DockPanel.Dock="Top" Margin="6,2,6,4" LastChildFill="True"
+                           Visibility="{Binding HasRestoredText, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,2" VerticalAlignment="Center" Command="{Binding DiscardRestoredCommand}"
+                            Content="{Binding DataContext.Texts.RecoveryDiscardText, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                    <TextBlock Text="{Binding DataContext.Texts.RecoveryHint, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                               TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Theme.Warning}" />
+                </DockPanel>
+                <DockPanel x:Name="StaleBar" DockPanel.Dock="Top" Margin="6,2,6,4" LastChildFill="True"
+                           Visibility="{Binding IsStale, Converter={StaticResource BoolToVisibility}}">
+                    <Button DockPanel.Dock="Right" Margin="12,0,0,0" Padding="10,2" VerticalAlignment="Center" Command="{Binding RefreshCommand}"
+                            Content="{Binding DataContext.Texts.ObjectsRefresh, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}" />
+                    <TextBlock Text="{Binding StaleText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Theme.Warning}" />
+                </DockPanel>
+                <local:ObjectEditorView />
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- A text: the notice (only when the text was cut) in the colour of a warning, then the text without wrapping. -->
+        <DataTemplate DataType="{x:Type local:TextTabViewModel}">
+            <DockPanel>
+                <ContentPresenter x:Name="PathBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PathBar}" />
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Header}" Margin="6,4" />
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Notice}" Margin="6,0,6,4" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Theme.Warning}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap" FontFamily="Consolas"
+                         HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- A hint: the path bar, then heading, reason, and label and value per line. The values are read-only boxes so that they can be selected and copied. -->
+        <DataTemplate DataType="{x:Type local:InfoTabViewModel}">
+            <DockPanel>
+                <ContentPresenter x:Name="PathBarHost" DockPanel.Dock="Top" Content="{Binding}" ContentTemplate="{StaticResource PathBar}" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12">
+                        <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <ItemsControl ItemsSource="{Binding Lines}" Grid.IsSharedSizeScope="True" Margin="0,12,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:InfoLine}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="InfoLabel" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Label}" Margin="0,0,16,0" VerticalAlignment="Top" Padding="0,1"
+                                                   Foreground="{DynamicResource Theme.TextMuted}" />
+                                        <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                                 Background="Transparent" TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!--
+            The filter bar above the tab headers: a check box per origin and per category (with its colour); an unchecked one hides its tabs.
+            At the right how many tabs are hidden, a click shows all again; collapsed while nothing is hidden. The whole bar is hidden by the
+            setting and while there is no filter. The check boxes do not take the focus, so that the grid keeps its keys.
+        -->
+        <Border x:Name="FilterBarHost" DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Theme.Separator}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding FilterBarVisible}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Filter}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel Margin="6,3">
+                <!-- The button keeps the themed style; the wrapper sits at the right and hides it while nothing is hidden. -->
+                <Border DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Filter.HiddenCount}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Button x:Name="HiddenCount" Padding="8,0" Focusable="False" Content="{Binding Filter.HiddenText}"
+                            Command="{Binding Filter.ShowAllCommand}" ToolTip="{Binding Texts.FilterShowAllTip}" />
+                </Border>
+                <WrapPanel x:Name="FilterBar">
+                    <TextBlock Text="{Binding Texts.FilterOriginLabel}" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.TextMuted}" />
+                    <ItemsControl ItemsSource="{Binding Filter.Origins}" Focusable="False" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type local:FilterEntryViewModel}">
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Focusable="False" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Texts.FilterCategoryLabel}" Margin="8,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource Theme.TextMuted}" />
+                    <ItemsControl ItemsSource="{Binding Filter.Categories}" Focusable="False" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type local:FilterEntryViewModel}">
+                                <CheckBox IsChecked="{Binding IsChecked}" Focusable="False" Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="ColorDot" Width="9" Height="9" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                Background="{Binding ColorHex, Converter={StaticResource HexToBrush}}" />
+                                        <TextBlock x:Name="CategoryLabel" Text="{Binding Label}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <TabControl x:Name="TabHost" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                    MouseDown="OnTabControlMouseDown" PreviewMouseLeftButtonDown="OnTabControlPreviewMouseDown"
+                    PreviewKeyDown="OnTabControlPreviewKeyDown" SelectionChanged="OnTabControlSelectionChanged">
+            <!--
+                The header of a tab: the bar in the colour of its category at the left edge (the negative margin reaches the edges of the tab item;
+                its tool tip names the category), the mark of unsaved changes (a dot in the colour of the text), the mark of an outdated tab (the
+                colour of a warning), the title and the close button. The two marks are independent. Only an editable tab can be modified. The
+                context menu offers the category; its entries are filled when it opens (code-behind), with the categories of that moment.
+            -->
+            <TabControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type local:TabViewModel}">
+                    <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding ToolTip}" ContextMenuOpening="OnHeaderContextMenuOpening">
+                        <StackPanel.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem x:Name="CategoryMenu" Header="{Binding Texts.TabCategoryMenu}" ToolTipService.ShowOnDisabled="True" />
+                            </ContextMenu>
+                        </StackPanel.ContextMenu>
+                        <Border x:Name="CategoryBar" Width="3" Margin="-10,-6,6,-4" Background="{Binding Category.ColorHex, Converter={StaticResource HexToBrush}}"
+                                ToolTip="{Binding Category.Name}" />
+                        <Ellipse x:Name="ModifiedMark" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Theme.Text}"
+                                 ToolTip="{Binding DataContext.Texts.TabModified, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}"
+                                 Visibility="{Binding IsModified, Converter={StaticResource BoolToVisibility}}" />
+                        <Ellipse x:Name="StaleMark" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Theme.Warning}"
+                                 ToolTip="{Binding StaleText}"
+                                 Visibility="{Binding IsStale, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                        <Button Command="{Binding CloseCommand}" Margin="8,0,0,0" Padding="3" BorderThickness="0" Background="Transparent"
+                                Focusable="False" VerticalAlignment="Center"
+                                ToolTip="{Binding DataContext.Texts.TabClose, RelativeSource={RelativeSource AncestorType={x:Type local:TabsView}}}">
+                            <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Theme.Text}" StrokeThickness="1.5" />
+                        </Button>
+                    </StackPanel>
+                </DataTemplate>
+            </TabControl.ItemTemplate>
+        </TabControl>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TotalWarModTool.Logging\TotalWarModTool.Logging.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Operations\TotalWarModTool.Operations.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Storage\TotalWarModTool.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TotalWarModTool.Updates.Tests" />
+    <!-- The app tests build a PreparedUpdate, whose constructor is internal. -->
+    <InternalsVisibleTo Include="TotalWarModTool.App.Tests" />
+  </ItemGroup>
+
+</Project>

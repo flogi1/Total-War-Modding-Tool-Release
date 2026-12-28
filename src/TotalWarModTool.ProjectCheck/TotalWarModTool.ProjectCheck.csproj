@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TotalWarModTool.GameProfiles\TotalWarModTool.GameProfiles.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Launch\TotalWarModTool.Launch.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Objects\TotalWarModTool.Objects.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Operations\TotalWarModTool.Operations.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.PackFiles\TotalWarModTool.PackFiles.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Projects\TotalWarModTool.Projects.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Schema\TotalWarModTool.Schema.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Storage\TotalWarModTool.Storage.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Tables\TotalWarModTool.Tables.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Workspace\TotalWarModTool.Workspace.csproj" />
+  </ItemGroup>
+
+</Project>

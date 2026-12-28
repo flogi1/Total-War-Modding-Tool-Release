@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>TotalWarModTool.Release</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TotalWarModTool.Storage\TotalWarModTool.Storage.csproj" />
+    <ProjectReference Include="..\..\src\TotalWarModTool.Updates\TotalWarModTool.Updates.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TotalWarModTool.Release.Tests" />
+  </ItemGroup>
+
+</Project>

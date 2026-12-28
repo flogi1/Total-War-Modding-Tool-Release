@@ -1,0 +1,217 @@
+<Window x:Class="TotalWarModTool.App.GameCrashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Texts.GameCrashTitle}"
+        Width="720" Height="560" MinWidth="480" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Theme.WindowBackground}"
+        Foreground="{DynamicResource Theme.Text}">
+    <!--
+        DataContext is the GameCrashViewModel. A non-modal tool window that keeps no state of its own: the rows and their buttons are rebuilt
+        on every change. The texts can be long (a report may name hundreds of packs), so everything wraps and only the whole page scrolls
+        down; an empty part takes no room. Buttons whose label is data hold a TextBlock, which wraps and keeps underscores. The templates
+        reach the texts through the window; nothing here refers to the resources of Controls.xaml by StaticResource, so the window also
+        builds where those come later (the tests merge them after the constructor).
+    -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="PartText" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MutedText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+        </Style>
+        <Style x:Key="WarningText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
+        </Style>
+        <Style x:Key="HeadingText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style x:Key="ValueText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+        <!-- The colour of an uncertain finding comes from the trigger, so no local Foreground may be set on its sentence. -->
+        <Style x:Key="SentenceText" TargetType="TextBlock" BasedOn="{StaticResource PartText}">
+            <Setter Property="Margin" Value="16,0,0,4" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Uncertain}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.CatalogUncertain}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PartList" TargetType="ItemsControl">
+            <Setter Property="Focusable" Value="False" />
+            <Style.Triggers>
+                <Trigger Property="HasItems" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="HintTemplate">
+            <TextBlock Text="{Binding}" Style="{StaticResource WarningText}" />
+        </DataTemplate>
+    </Window.Resources>
+    <ScrollViewer x:Name="Page" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="12">
+            <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="HeaderText" Text="{Binding Header}" Style="{StaticResource HeadingText}" VerticalAlignment="Center" />
+                <Button x:Name="RefreshButton" Grid.Column="1" Content="{Binding Texts.GameCrashRefresh}" Command="{Binding RefreshCommand}"
+                        ToolTip="{Binding RefreshDisabledReason}" ToolTipService.ShowOnDisabled="True" VerticalAlignment="Top" Margin="12,0,0,0" />
+            </Grid>
+            <TextBlock x:Name="OrderText" Text="{Binding OrderText}" Style="{StaticResource MutedText}" />
+            <ItemsControl x:Name="HintList" ItemsSource="{Binding Hints}" ItemTemplate="{StaticResource HintTemplate}"
+                          Style="{StaticResource PartList}" />
+
+            <StackPanel x:Name="ReportedBlock" Visibility="{Binding HasReported, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,8">
+                <TextBlock x:Name="ReportedHeading" Text="{Binding Texts.GameCrashReported}" Style="{StaticResource HeadingText}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <!-- A label goes with its value: a report without a row has no table and no row. -->
+                    <TextBlock x:Name="ReportedPackLabel" Text="{Binding Texts.GameCrashReportedPack}" Margin="0,0,12,2">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ReportedPack}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="ReportedPackText" Grid.Column="1" Text="{Binding ReportedPack}" Style="{StaticResource ValueText}" />
+                    <TextBlock x:Name="ReportedTableLabel" Grid.Row="1" Text="{Binding Texts.GameCrashReportedTable}" Margin="0,0,12,2">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ReportedTable}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="ReportedTableText" Grid.Row="1" Grid.Column="1" Text="{Binding ReportedTable}"
+                               Style="{StaticResource ValueText}" />
+                    <TextBlock x:Name="ReportedRowLabel" Grid.Row="2" Text="{Binding Texts.GameCrashReportedRow}" Margin="0,0,12,2">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ReportedRow}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock x:Name="ReportedRowText" Grid.Row="2" Grid.Column="1" Text="{Binding ReportedRow}"
+                               Style="{StaticResource ValueText}" />
+                </Grid>
+            </StackPanel>
+
+            <TextBlock x:Name="BadModsText" Text="{Binding BadModsText}" Style="{StaticResource PartText}" />
+            <TextBlock x:Name="StateText" Text="{Binding StateText}" Style="{StaticResource PartText}" />
+
+            <ItemsControl x:Name="RowList" ItemsSource="{Binding Rows}" Style="{StaticResource PartList}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,0,0,12">
+                            <ItemsControl x:Name="RowHintList" ItemsSource="{Binding Hints}" ItemTemplate="{StaticResource HintTemplate}"
+                                          Style="{StaticResource PartList}" />
+                            <TextBlock x:Name="FindingsHeading" Style="{StaticResource HeadingText}"
+                                       Text="{Binding DataContext.Texts.GameCrashFindings, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <ItemsControl x:Name="FindingList" ItemsSource="{Binding Findings}" Style="{StaticResource PartList}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock x:Name="FindingField" Text="{Binding Field}" Style="{StaticResource ValueText}" />
+                                            <TextBlock x:Name="FindingSentence" Text="{Binding Sentence}" Style="{StaticResource SentenceText}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="UncheckedText" Text="{Binding UncheckedText}" Style="{StaticResource MutedText}" />
+                            <TextBlock x:Name="NoFindingsText" Text="{Binding NoFindingsText}" Style="{StaticResource PartText}" />
+                            <ItemsControl x:Name="TargetList" ItemsSource="{Binding Targets}" Style="{StaticResource PartList}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button x:Name="TargetButton" Command="{Binding Command}" Margin="0,0,8,6">
+                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button x:Name="ShowInTableButton" Command="{Binding ShowInTableCommand}" HorizontalAlignment="Left"
+                                    Content="{Binding DataContext.Texts.FindingShowInTable, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock x:Name="JumpText" Text="{Binding JumpMessage}" Style="{StaticResource WarningText}" />
+
+            <TextBlock x:Name="ProblemsHeading" Text="{Binding Texts.FindingProblems}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource HeadingText}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Problems.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <ItemsControl x:Name="ProblemList" ItemsSource="{Binding Problems}" Style="{StaticResource PartList}" Margin="0,0,0,8">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" Style="{StaticResource ValueText}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- The wrapper is hidden, not the expander: a style on the expander would replace the one of the theme. -->
+            <Border>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RawText}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Expander x:Name="RawExpander" Header="{Binding Texts.GameCrashRawText}">
+                    <!-- Scrolls in itself: the box takes the mouse wheel, so it must not be as long as the report. -->
+                    <TextBox x:Name="RawBox" Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas"
+                             MaxHeight="240" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0" />
+                </Expander>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

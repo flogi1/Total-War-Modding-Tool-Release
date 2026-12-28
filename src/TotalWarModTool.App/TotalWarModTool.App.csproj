@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>TotalWarModTool</AssemblyName>
+    <RootNamespace>TotalWarModTool.App</RootNamespace>
+    <StartupObject>TotalWarModTool.App.Program</StartupObject>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TotalWarModTool.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AvalonEdit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TotalWarModTool.Catalog\TotalWarModTool.Catalog.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Categories\TotalWarModTool.Categories.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Editing\TotalWarModTool.Editing.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.GameCrash\TotalWarModTool.GameCrash.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.GameProfiles\TotalWarModTool.GameProfiles.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Launch\TotalWarModTool.Launch.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Localization\TotalWarModTool.Localization.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Logging\TotalWarModTool.Logging.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Objects\TotalWarModTool.Objects.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Operations\TotalWarModTool.Operations.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.PackFiles\TotalWarModTool.PackFiles.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.ProjectCheck\TotalWarModTool.ProjectCheck.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Projects\TotalWarModTool.Projects.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Schema\TotalWarModTool.Schema.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Session\TotalWarModTool.Session.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Settings\TotalWarModTool.Settings.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Storage\TotalWarModTool.Storage.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Tables\TotalWarModTool.Tables.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.UndoRedo\TotalWarModTool.UndoRedo.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Updates\TotalWarModTool.Updates.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Workspace\TotalWarModTool.Workspace.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\locales\*.json" Link="locales\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\profiles\**\*.json" Link="profiles\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\schemas\*" Link="schemas\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Readme\Changelog.txt" Link="Readme\Changelog.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Readme\dotnet-third-party-notices.txt" Link="Readme\dotnet-third-party-notices.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Readme\wpf-third-party-notices.txt" Link="Readme\wpf-third-party-notices.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Readme\winforms-third-party-notices.txt" Link="Readme\winforms-third-party-notices.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

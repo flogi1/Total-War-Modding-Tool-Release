@@ -1,0 +1,17 @@
+<Window x:Class="TotalWarModTool.App.Shell.DockableToolWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="480" Height="640" MinWidth="360" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Theme.WindowBackground}"
+        Foreground="{DynamicResource Theme.Text}">
+    <!--
+        The own window of a dockable tool (catalog, search): non-modal, the head with the title and the button "Dock" on top, the content of the
+        tool below. Header and content come from the code-behind; the content sits in a Border, whose Child lets it go at once (a presenter would
+        keep it as its visual child until the next layout).
+    -->
+    <DockPanel>
+        <Border x:Name="HeaderHost" DockPanel.Dock="Top" Padding="8,4" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Theme.Separator}" />
+        <Border x:Name="ContentHolder" />
+    </DockPanel>
+</Window>

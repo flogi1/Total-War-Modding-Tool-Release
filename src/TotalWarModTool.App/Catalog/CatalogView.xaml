@@ -1,0 +1,273 @@
+<UserControl x:Class="TotalWarModTool.App.CatalogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+             automation:AutomationProperties.Name="{Binding Texts.CatalogTitle}"
+             Background="{DynamicResource Theme.WindowBackground}"
+             Foreground="{DynamicResource Theme.Text}">
+    <!--
+        DataContext is the CatalogViewModel. The head names the object and what the catalog shows; below it one of: the overview (a double
+        click or Enter opens a section), the loading bar, or the candidates with search, the category and culture filters, the list with
+        multiple selection and the insert button, or the values of the field at the caret with their own search, a list with single selection and
+        the button that sets the value (a double click or Enter does the same). A double click on a candidate inserts it. The selection lives in the rows: realized items bind
+        IsSelected two-way, and the code-behind hands every change of the list's selection to the view model in one step (select all and ranges
+        reach rows without a container) and sets the rows as the items itself, so a filter change does not deselect the rows it hides.
+        The colours are resource references to the tokens of the theme. The container styles are based on the themed ListBoxItem style
+        in code (see ApplyThemedItemStyle), so nothing here refers to the resources of Controls.xaml by StaticResource.
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <Style x:Key="CandidateContainerStyle" TargetType="ListBoxItem">
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+            <Setter Property="ToolTip" Value="{Binding ToolTip}" />
+            <!-- MouseDoubleClick is a direct event: it does not bubble to the list, so every item listens itself. -->
+            <EventSetter Event="MouseDoubleClick" Handler="OnCandidateDoubleClick" />
+        </Style>
+
+        <Style x:Key="OverviewContainerStyle" TargetType="ListBoxItem">
+            <EventSetter Event="MouseDoubleClick" Handler="OnOverviewDoubleClick" />
+        </Style>
+
+        <Style x:Key="ValueContainerStyle" TargetType="ListBoxItem">
+            <EventSetter Event="MouseDoubleClick" Handler="OnValueDoubleClick" />
+        </Style>
+
+        <!-- The notice above "Insert" and above "Set value" (a parent row the text does not have); takes no room while there is nothing to say. -->
+        <Style x:Key="TargetNoticeStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Warning}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel Margin="8">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <TextBlock x:Name="ObjectTitleText" Text="{Binding ObjectTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="StatusTextBlock" Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="{DynamicResource Theme.TextMuted}" />
+            <TextBlock x:Name="ReasonText" Text="{Binding NotBuiltReason}" Margin="0,4,0,0" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding State}" Value="NotBuilt">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock x:Name="ProblemsText" Text="{Binding Problems}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Theme.Warning}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+
+        <Grid>
+            <StackPanel x:Name="LoadingPanel" Visibility="{Binding IsLoadingVisible, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock x:Name="LoadingTextBlock" Text="{Binding LoadingText}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <ProgressBar x:Name="LoadingBar" Height="6" IsIndeterminate="{Binding IsLoadingVisible}" />
+            </StackPanel>
+
+            <ListBox x:Name="OverviewList" ItemsSource="{Binding Overview}" ItemContainerStyle="{StaticResource OverviewContainerStyle}"
+                     Visibility="{Binding IsOverviewVisible, Converter={StaticResource BoolToVisibility}}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="OnOverviewKeyDown"
+                     automation:AutomationProperties.Name="{Binding Texts.CatalogOverview}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="TitleText" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="TableText" Text="{Binding TableName}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Theme.ObjectTrailing}" />
+                            </StackPanel>
+                            <TextBlock x:Name="CountText" Grid.Column="1" Text="{Binding CountText}" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Count}" Value="0">
+                                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <DockPanel x:Name="CandidatesPanel" Visibility="{Binding IsCandidatesVisible, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock x:Name="SearchLabel" DockPanel.Dock="Left" Text="{Binding Texts.CatalogSearch}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"
+                             automation:AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}" />
+                </DockPanel>
+
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <ComboBox x:Name="CategoryBox" ItemsSource="{Binding CategoryChoices}" SelectedItem="{Binding SelectedCategoryChoice, Mode=TwoWay}"
+                              DisplayMemberPath="Text" MinWidth="120" Margin="0,0,6,0"
+                              Visibility="{Binding HasCategories, Converter={StaticResource BoolToVisibility}}"
+                              automation:AutomationProperties.Name="{Binding Texts.CatalogCategoryAll}" />
+                    <ComboBox x:Name="CultureBox" ItemsSource="{Binding Cultures}" SelectedItem="{Binding SelectedCulture, Mode=TwoWay}"
+                              DisplayMemberPath="Text" MinWidth="120"
+                              Visibility="{Binding HasCultures, Converter={StaticResource BoolToVisibility}}"
+                              automation:AutomationProperties.Name="{Binding Texts.CatalogCultureAll}" />
+                </WrapPanel>
+
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                    <Button x:Name="InsertButton" DockPanel.Dock="Right" Content="{Binding Texts.CatalogInsert}" Command="{Binding InsertCommand}"
+                            ToolTip="{Binding InsertToolTip}" ToolTipService.ShowOnDisabled="True" Padding="12,2" />
+                    <TextBlock x:Name="SelectionTextBlock" Text="{Binding SelectionText}" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Theme.TextMuted}" />
+                </DockPanel>
+
+                <TextBlock x:Name="TargetNoticeText" DockPanel.Dock="Bottom" Text="{Binding TargetNotice}" Style="{StaticResource TargetNoticeStyle}" />
+
+                <ListBox x:Name="CandidateList" SelectionMode="Extended" KeyDown="OnCandidateKeyDown" SelectionChanged="OnCandidateSelectionChanged"
+                         ItemContainerStyle="{StaticResource CandidateContainerStyle}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         automation:AutomationProperties.Name="{Binding StatusText}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="NameText" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPresent}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                                        <Setter Property="ToolTip"
+                                                                Value="{Binding DataContext.Texts.CatalogPresent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock x:Name="KeyText" Text="{Binding Key}" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource Theme.ObjectTrailing}"
+                                               Visibility="{Binding ShowsKey, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="SourceBadge" Text="{Binding PackName}" HorizontalAlignment="Right">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectVanilla}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Source}" Value="Mod">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectMod}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Source}" Value="Project">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectProject}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock x:Name="FactionBadge" Text="{Binding FactionText}" HorizontalAlignment="Right">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsUncertain}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Theme.CatalogUncertain}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <DockPanel x:Name="ValuesPanel" Visibility="{Binding IsValuesVisible, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock x:Name="ValueSearchLabel" DockPanel.Dock="Left" Text="{Binding Texts.CatalogValuesSearch}" VerticalAlignment="Center"
+                               Margin="0,0,6,0" />
+                    <TextBox x:Name="ValueSearchBox" Text="{Binding ValueSearchText, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"
+                             automation:AutomationProperties.LabeledBy="{Binding ElementName=ValueSearchLabel}" />
+                </DockPanel>
+
+                <Button x:Name="InsertValueButton" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,6,0,0" Padding="12,2"
+                        Content="{Binding Texts.CatalogValuesInsert}" Command="{Binding InsertValueCommand}"
+                        ToolTip="{Binding InsertValueToolTip}" ToolTipService.ShowOnDisabled="True" />
+
+                <TextBlock x:Name="ValueTargetNoticeText" DockPanel.Dock="Bottom" Text="{Binding TargetNotice}" Style="{StaticResource TargetNoticeStyle}" />
+
+                <ListBox x:Name="ValueList" SelectionMode="Single" ItemsSource="{Binding ValueRows}"
+                         SelectedItem="{Binding SelectedValue, Mode=TwoWay}" KeyDown="OnValueKeyDown"
+                         ItemContainerStyle="{StaticResource ValueContainerStyle}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         automation:AutomationProperties.Name="{Binding StatusText}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="ValueText" Text="{Binding ShownText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="DetailText" Text="{Binding Detail}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Theme.TextMuted}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Detail}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock x:Name="ValueSourceText" Grid.Column="1" Text="{Binding SourceText}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectVanilla}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Source}" Value="Mod">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectMod}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Source}" Value="Project">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectProject}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

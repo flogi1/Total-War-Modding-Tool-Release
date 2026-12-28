@@ -1,0 +1,32 @@
+<UserControl x:Class="TotalWarModTool.App.UpdateBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+             Focusable="False">
+    <!--
+        The bar about updates below the menu. DataContext is the MainViewModel: the content comes from its UpdateBar, the texts of the buttons
+        from its Texts. Without an UpdateBar, or with nothing to say, the bar takes no space.
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+    <Border Background="{DynamicResource Theme.PanelBackground}" BorderBrush="{DynamicResource Theme.Accent}" BorderThickness="0,0,0,1" Padding="8,6"
+            Visibility="{Binding UpdateBar.IsVisible, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="8,0,0,0" Padding="6" BorderThickness="0" Background="Transparent"
+                    Command="{Binding UpdateBar.HideCommand}" ToolTip="{Binding Texts.UpdateBarHide}"
+                    automation:AutomationProperties.Name="{Binding Texts.UpdateBarHide}">
+                <Path Data="M0,0 L8,8 M8,0 L0,8" Stroke="{DynamicResource Theme.Text}" StrokeThickness="1.5" />
+            </Button>
+            <StackPanel>
+                <TextBlock x:Name="MessageText" Text="{Binding UpdateBar.Text}" TextWrapping="Wrap" />
+                <!-- The buttons wrap in a narrow window. -->
+                <WrapPanel Visibility="{Binding UpdateBar.HasActions, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                    <Button Content="{Binding Texts.UpdateInstall}" Command="{Binding UpdateBar.InstallCommand}" Padding="10,3" Margin="0,6,8,0" />
+                    <Button Content="{Binding Texts.UpdateReleasePage}" Command="{Binding UpdateBar.ReleasePageCommand}" Padding="10,3" Margin="0,6,8,0" />
+                    <Button Content="{Binding Texts.UpdateBarSkip}" Command="{Binding UpdateBar.SkipCommand}" Padding="10,3" Margin="0,6,8,0" />
+                </WrapPanel>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,138 @@
+<UserControl x:Class="TotalWarModTool.App.SearchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:TotalWarModTool.App"
+             xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+             automation:AutomationProperties.Name="{Binding Texts.SearchTitle}"
+             Background="{DynamicResource Theme.WindowBackground}"
+             Foreground="{DynamicResource Theme.Text}">
+    <!--
+        DataContext is the SearchViewModel. The query box (with its placeholder) and the four scope checkboxes on top, the hint when game texts
+        have no source, the hit list in groups, the status line and the rebuild button below. A double click or Enter on a hit opens it; group
+        headers and "more" lines cannot be selected. The colours are resource references to the tokens of the theme. The hit container style is
+        based on the themed ListBoxItem style in code (see ApplyThemedItemStyle), so nothing here refers to the resources of Controls.xaml by
+        StaticResource.
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <Style x:Key="HitContainerStyle" TargetType="ListBoxItem">
+            <!-- MouseDoubleClick is a direct event: it does not bubble to the list, so every item listens itself. -->
+            <EventSetter Event="MouseDoubleClick" Handler="OnHitDoubleClick" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHit}" Value="False">
+                    <Setter Property="Focusable" Value="False" />
+                    <Setter Property="IsHitTestVisible" Value="False" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SourceBadgeStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectVanilla}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Source}" Value="Mod">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectMod}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Source}" Value="Project">
+                    <Setter Property="Foreground" Value="{DynamicResource Theme.ObjectProject}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="HeaderTemplate">
+            <TextBlock x:Name="HeaderText" Text="{Binding Text}" FontWeight="SemiBold" Margin="0,6,0,2" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+
+        <DataTemplate x:Key="KeyHitTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="KeyText" Text="{Binding Key}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="NameText" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding HasName, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock x:Name="SourceBadge" Text="{Binding PackName}" HorizontalAlignment="Right" Style="{StaticResource SourceBadgeStyle}" />
+                    <TextBlock x:Name="TableText" Text="{Binding TableName}" HorizontalAlignment="Right"
+                               Foreground="{DynamicResource Theme.ObjectTrailing}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TextHitTemplate">
+            <StackPanel>
+                <TextBlock x:Name="KeyText" Text="{Binding Key}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="TextText" Text="{Binding ShortText}" TextWrapping="Wrap" Foreground="{DynamicResource Theme.TextMuted}" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="MoreTemplate">
+            <TextBlock x:Name="MoreText" Text="{Binding Text}" Foreground="{DynamicResource Theme.TextMuted}" Margin="0,2,0,0" />
+        </DataTemplate>
+
+        <local:SearchRowTemplateSelector x:Key="RowTemplateSelector"
+                                         HeaderTemplate="{StaticResource HeaderTemplate}"
+                                         KeyHitTemplate="{StaticResource KeyHitTemplate}"
+                                         TextHitTemplate="{StaticResource TextHitTemplate}"
+                                         MoreTemplate="{StaticResource MoreTemplate}" />
+    </UserControl.Resources>
+
+    <DockPanel Margin="8">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+            <Grid>
+                <TextBox x:Name="QueryBox" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"
+                         automation:AutomationProperties.Name="{Binding Texts.SearchPlaceholder}" />
+                <TextBlock x:Name="PlaceholderText" Text="{Binding Texts.SearchPlaceholder}" IsHitTestVisible="False" Margin="5,0,0,0"
+                           VerticalAlignment="Center" Foreground="{DynamicResource Theme.TextMuted}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=QueryBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <WrapPanel Margin="0,6,0,0">
+                <CheckBox x:Name="ProjectBox" Content="{Binding Texts.SearchScopeProject}" IsChecked="{Binding ScopeProject}" Margin="0,0,12,0" />
+                <CheckBox x:Name="ModsBox" Content="{Binding Texts.SearchScopeMods}" IsChecked="{Binding ScopeMods}" Margin="0,0,12,0" />
+                <CheckBox x:Name="VanillaBox" Content="{Binding Texts.SearchScopeVanilla}" IsChecked="{Binding ScopeVanilla}" Margin="0,0,12,0" />
+                <CheckBox x:Name="TextsBox" Content="{Binding Texts.SearchScopeTexts}" IsChecked="{Binding ScopeTexts}" />
+            </WrapPanel>
+
+            <TextBlock x:Name="HintText" Text="{Binding Texts.SearchScopeTextsHint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Theme.Warning}"
+                       Visibility="{Binding TextsScopeHint, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <Button x:Name="RebuildButton" DockPanel.Dock="Right" Content="{Binding Texts.SearchRebuild}" Command="{Binding RebuildIndexCommand}"
+                    VerticalAlignment="Top" Padding="12,2" Margin="8,0,0,0" />
+            <TextBlock x:Name="StatusTextBlock" Text="{Binding StatusText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Theme.TextMuted}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource Self}, Path=Text}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DockPanel>
+
+        <ListBox x:Name="HitList" ItemsSource="{Binding Rows}" ItemTemplateSelector="{StaticResource RowTemplateSelector}"
+                 ItemContainerStyle="{StaticResource HitContainerStyle}" SelectionMode="Single" KeyDown="OnHitKeyDown"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 automation:AutomationProperties.Name="{Binding Texts.SearchTitle}" />
+    </DockPanel>
+</UserControl>

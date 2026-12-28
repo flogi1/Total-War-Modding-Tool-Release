@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="TotalWarModTool.Launch.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\empty_movie.ca_vp8" LogicalName="empty_movie.ca_vp8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TotalWarModTool.GameProfiles\TotalWarModTool.GameProfiles.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Workspace\TotalWarModTool.Workspace.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Projects\TotalWarModTool.Projects.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.PackFiles\TotalWarModTool.PackFiles.csproj" />
+    <ProjectReference Include="..\TotalWarModTool.Storage\TotalWarModTool.Storage.csproj" />
+  </ItemGroup>
+
+</Project>
